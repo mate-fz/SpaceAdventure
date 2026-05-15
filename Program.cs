@@ -9,8 +9,26 @@ namespace SpaceAdventure
     class Program
     {
         private static IWindow? window;
+        private static GL? gl;
+        private static Shader? shader;
 
-        private static GL? Gl;
+        private static uint vao;
+        private static uint vbo;
+
+        private static readonly float[] vertices = {
+            -0.5f, -0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,
+            0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f, -0.5f, -0.5f, -0.5f,
+            -0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,  0.5f,
+            0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f, -0.5f, -0.5f,  0.5f,
+            -0.5f,  0.5f,  0.5f, -0.5f,  0.5f, -0.5f, -0.5f, -0.5f, -0.5f,
+            -0.5f, -0.5f, -0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,  0.5f,
+            0.5f,  0.5f,  0.5f,  0.5f,  0.5f, -0.5f,  0.5f, -0.5f, -0.5f,
+            0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,  0.5f,
+            -0.5f, -0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f,  0.5f,
+            0.5f, -0.5f,  0.5f, -0.5f, -0.5f,  0.5f, -0.5f, -0.5f, -0.5f,
+            -0.5f,  0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f,  0.5f,
+            0.5f,  0.5f,  0.5f, -0.5f,  0.5f,  0.5f, -0.5f,  0.5f, -0.5f,
+        };
 
         static void Main(string[] args)
         {
@@ -29,11 +47,29 @@ namespace SpaceAdventure
         }
 
         // initialization
-        private static void OnLoad()
+        private static unsafe void OnLoad()
         {
-           Gl = GL.GetApi(window);
+           gl = GL.GetApi(window);
 
-           Gl.ClearColor(0.05f, 0.05f, 0.15f, 1f); 
+           gl.ClearColor(0.05f, 0.05f, 0.15f, 1f); 
+
+           gl.Enable(EnableCap.DepthTest);
+
+           shader = new Shader(gl, "Shaders/shader.vert", "Shaders/shader.frag");
+
+            vao = gl.GenVertexArray();
+            gl.BindVertexArray(vao);
+
+            vbo = gl.GenBuffer();
+            gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
+
+            fixed (void* v = vertices)
+            {
+                gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(vertices.Length * sizeof(float)), v, BufferUsageARB.StaticDraw);
+            }
+
+            gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), null);
+            gl.EnableVertexAttribArray(0);
         }
 
         // logic
@@ -43,15 +79,34 @@ namespace SpaceAdventure
         }
 
         // draw
-        private static void OnRender(double deltaTime)
+        private static unsafe void OnRender(double deltaTime)
         {
-            Gl?.Clear((uint)ClearBufferMask.ColorBufferBit);
+            gl?.Clear((uint)ClearBufferMask.ColorBufferBit | (uint)ClearBufferMask.DepthBufferBit);
+            shader?.Use();
+            gl?.BindVertexArray(vao);
+
+            var model = Matrix4x4.CreateRotationY((float)window!.Time) * Matrix4x4.CreateRotationX((float)window!.Time * 0.5f);
+    
+            // camera location
+            var view = Matrix4x4.CreateTranslation(0.0f, 0.0f, -3.0f);
+            
+            // projection
+            var projection = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4f, 1200f / 720f, 0.1f, 100f);
+
+            gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&model);
+            gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
+            gl?.UniformMatrix4(shader!.GetUniformLocation("projection"), 1, false, (float*)&projection);
+
+            gl?.DrawArrays(PrimitiveType.Triangles, 0, 36);
         }
 
         // clean
         private static void OnClose()
         {
-            Gl?.Dispose();
+            gl?.DeleteBuffer(vbo);
+            gl?.DeleteVertexArray(vao);
+            shader?.Dispose();
+            gl?.Dispose();
         }
     }
 }
