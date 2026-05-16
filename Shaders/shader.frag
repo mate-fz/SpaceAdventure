@@ -1,7 +1,10 @@
 #version 330 core
-out vec4 FragColor;
+in vec2 frag_texCoords;
+out vec4 out_color;
+
+uniform sampler2D uTexture0;
 
 void main()
 {
-    FragColor = vec4(1.0, 1.0, 1.0, 1.0); // Fehér szín (R, G, B, A)
+    out_color = texture(uTexture0, frag_texCoords);
 }
