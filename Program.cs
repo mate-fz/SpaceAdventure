@@ -18,17 +18,22 @@ namespace SpaceAdventure
         private static Texture? texture;
 
         private static uint skyboxTexture;
-
         private static Shader? skyboxShader;
 
         private static uint skyboxVao;
-
         private static uint skyboxVbo;
 
         private static Vector3 cameraPosition = new Vector3(0.0f, 0.0f, 3.0f);
 
         private static Vector3 cameraFront = new Vector3(0.0f, 0.0f, -1.0f);
         private static Vector3 cameraUp = Vector3.UnitY;
+
+        private static float yaw = -90f;
+        private static float pitch = 0f;
+        private static Vector2 lastMousePos;
+        private static bool firstMove = true;
+
+        private static Matrix4x4 projection;
 
         private static uint vao;
         private static uint vbo;
@@ -108,16 +113,6 @@ namespace SpaceAdventure
             window = Window.Create(options);
 
             window.Load += OnLoad;
-
-            // input context
-            window.Load += () => {
-                input = window.CreateInput();
-                foreach (var keyboard in input.Keyboards)
-                {
-                    keyboard.KeyDown += OnKeyDown;
-                }
-            };
-
             window.Update += OnUpdate;
             window.Render += OnRender;
             window.Closing += OnClose;
@@ -130,6 +125,18 @@ namespace SpaceAdventure
         private static unsafe void OnLoad()
         {
            gl = GL.GetApi(window);
+
+           input = window!.CreateInput();
+    
+            // mouse
+            var mouse = input.Mice[0];
+            mouse.Cursor.CursorMode = CursorMode.Raw;
+            mouse.MouseMove += OnMouseMove;
+
+            foreach (var keyboard in input.Keyboards)
+            {
+                keyboard.KeyDown += OnKeyDown;
+            }
 
            gl.Enable(EnableCap.DepthTest);
 
@@ -153,7 +160,6 @@ namespace SpaceAdventure
             gl.EnableVertexAttribArray(1);
 
             texture = new Texture(gl, "Assets/cage.png");
-
 
             // skybox
             string[] faces = {
@@ -182,30 +188,28 @@ namespace SpaceAdventure
 
             gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), (void*)0);
             gl.EnableVertexAttribArray(0);
+
+            OnFramebufferResize(window!.FramebufferSize);
         }
 
         // logic
         private static void OnUpdate(double deltaTime)
         {
+            // input
             var keyboard = input!.Keyboards[0];
             float moveSpeed = 2.5f * (float)deltaTime;
 
+            // camera
             if (keyboard.IsKeyPressed(Key.W))
-            {
-                cameraPosition.Z -= moveSpeed;
-            }
+                cameraPosition += moveSpeed * cameraFront;                
             if (keyboard.IsKeyPressed(Key.S))
-            {
-                cameraPosition.Z += moveSpeed;
-            }
+                cameraPosition -= moveSpeed * cameraFront;
+
+            var cameraRight = Vector3.Normalize(Vector3.Cross(cameraFront, cameraUp));
             if (keyboard.IsKeyPressed(Key.A))
-            {
-                cameraPosition.X -= moveSpeed;
-            }
+                cameraPosition -= cameraRight * moveSpeed;
             if (keyboard.IsKeyPressed(Key.D))
-            {
-                cameraPosition.X += moveSpeed;
-            }
+                cameraPosition += cameraRight * moveSpeed;
         }
 
         // draw
@@ -219,17 +223,15 @@ namespace SpaceAdventure
 
             var model = Matrix4x4.CreateRotationY((float)window!.Time) * Matrix4x4.CreateRotationX((float)window!.Time * 0.5f);
 
-            // camera location
-            var view = Matrix4x4.CreateLookAt(cameraPosition, Vector3.Zero, Vector3.UnitY);
-            
-            // projection
-            float aspectRatio = (float)window!.Size.X / (float)window!.Size.Y;
-
-            var projection = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4f, aspectRatio, 0.1f, 100f);
+            // camera location (always on target)
+            var view = Matrix4x4.CreateLookAt(cameraPosition, cameraPosition + cameraFront, cameraUp);
 
             gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&model);
             gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
-            gl?.UniformMatrix4(shader!.GetUniformLocation("projection"), 1, false, (float*)&projection);
+            fixed (Matrix4x4* p = &projection)
+            {
+                gl?.UniformMatrix4(shader!.GetUniformLocation("projection"), 1, false, (float*)p);
+            }
 
             gl?.DrawArrays(PrimitiveType.Triangles, 0, 36);
 
@@ -240,7 +242,10 @@ namespace SpaceAdventure
             var skyboxView = Matrix4x4.CreateLookAt(Vector3.Zero, cameraFront, cameraUp); 
 
             gl.UniformMatrix4(skyboxShader.GetUniformLocation("view"), 1, false, (float*)&skyboxView);
-            gl.UniformMatrix4(skyboxShader.GetUniformLocation("projection"), 1, false, (float*)&projection);
+            fixed (Matrix4x4* p = &projection)
+            {
+                gl.UniformMatrix4(skyboxShader.GetUniformLocation("projection"), 1, false, (float*)p);
+            }
 
             gl.BindVertexArray(skyboxVao);
             gl.ActiveTexture(TextureUnit.Texture0);
@@ -255,6 +260,9 @@ namespace SpaceAdventure
         private static void OnFramebufferResize(Vector2D<int> size)
         {
             gl?.Viewport(0, 0, (uint)size.X, (uint)size.Y);
+
+            float aspectRatio = (float)size.X / (float)size.Y;
+            projection = Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI / 4f, aspectRatio, 0.1f, 100f);
         }
 
         // clean
@@ -262,13 +270,15 @@ namespace SpaceAdventure
         {
             gl?.DeleteBuffer(vbo);
             gl?.DeleteVertexArray(vao);
-            shader?.Dispose();
-            texture?.Dispose();
-            gl?.DeleteTexture(skyboxTexture);
-            gl?.Dispose();
             gl?.DeleteBuffer(skyboxVbo);
             gl?.DeleteVertexArray(skyboxVao);
+            gl?.DeleteTexture(skyboxTexture);
+
+            shader?.Dispose();
             skyboxShader?.Dispose();
+            texture?.Dispose();
+
+            gl?.Dispose();
         }
 
         private static void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
@@ -282,6 +292,44 @@ namespace SpaceAdventure
             {
                 Console.WriteLine("SHOOT");
             }
+        }
+
+        private static void OnMouseMove(IMouse mouse, Vector2 position)
+        {
+            // initial position
+            if (firstMove)
+            {
+                lastMousePos = position;
+                firstMove = false;
+            }
+
+            float xOffset = position.X - lastMousePos.X;
+            float yOffset = lastMousePos.Y - position.Y;
+            lastMousePos = position;
+            
+            float sensitivity = 0.03f;
+            xOffset *= sensitivity;
+            yOffset *= sensitivity;
+
+            yaw += xOffset;
+            pitch += yOffset;
+
+            // limit
+            if (pitch > 89.0f)
+                pitch = 89.0f;
+            if (pitch < -89.0f)
+                pitch = -89.0f;
+
+            // direction vector
+            float yawRad = yaw * MathF.PI / 180f;
+            float pitchRad = pitch * MathF.PI / 180f;
+
+            Vector3 front;
+            front.X = MathF.Cos(yawRad) * MathF.Cos(pitchRad);
+            front.Y = MathF.Sin(pitchRad);
+            front.Z = MathF.Sin(yawRad) * MathF.Cos(pitchRad);
+
+            cameraFront = Vector3.Normalize(front);
         }
     }
 }
