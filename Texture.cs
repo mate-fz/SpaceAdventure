@@ -43,6 +43,38 @@ namespace SpaceAdventure
             gl.BindTexture(TextureTarget.Texture2D, handle);
         }
 
+        public unsafe uint LoadCubemap(string[] faces)
+        {
+            uint textureID = gl.GenTexture();
+            gl.BindTexture(TextureTarget.TextureCubeMap, textureID);
+
+            StbImage.stbi_set_flip_vertically_on_load(0);
+
+            for (int i = 0; i < faces.Length; i++)
+            {
+                using (var stream = File.OpenRead(faces[i]))
+                {
+                    ImageResult image = ImageResult.FromStream(stream, ColorComponents.RedGreenBlueAlpha);
+                    fixed (byte* ptr = image.Data)
+                    {
+                        var target = (TextureTarget)((int)TextureTarget.TextureCubeMapPositiveX + i);
+            
+                        gl.TexImage2D(target, 0, InternalFormat.Rgba, (uint)image.Width, (uint)image.Height, 0, PixelFormat.Rgba, PixelType.UnsignedByte, ptr);
+                    }
+                }
+            }
+
+            gl.TexParameter(TextureTarget.TextureCubeMap, TextureParameterName.TextureMinFilter, (int)GLEnum.Linear);
+            gl.TexParameter(TextureTarget.TextureCubeMap, TextureParameterName.TextureMagFilter, (int)GLEnum.Linear);
+            
+            // no lines on edges
+            gl.TexParameter(TextureTarget.TextureCubeMap, TextureParameterName.TextureWrapS, (int)GLEnum.ClampToEdge);
+            gl.TexParameter(TextureTarget.TextureCubeMap, TextureParameterName.TextureWrapT, (int)GLEnum.ClampToEdge);
+            gl.TexParameter(TextureTarget.TextureCubeMap, TextureParameterName.TextureWrapR, (int)GLEnum.ClampToEdge);
+
+            return textureID;
+        }
+
         public void Dispose()
         {
             gl.DeleteTexture(handle);
