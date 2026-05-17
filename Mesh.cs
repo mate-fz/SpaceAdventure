@@ -51,10 +51,6 @@ namespace SpaceAdventure
             gl.EnableVertexAttribArray(1);
             gl.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, (uint)sizeof(Vertex), (void*)Marshal.OffsetOf<Vertex>(nameof(Vertex.Normal)));
             
-            // texture coords
-            gl.EnableVertexAttribArray(2);
-            gl.VertexAttribPointer(2, 2, VertexAttribPointerType.Float, false, (uint)sizeof(Vertex), (void*)Marshal.OffsetOf<Vertex>(nameof(Vertex.TexCoords)));
-
             gl.BindVertexArray(0);
         }
         
@@ -65,9 +61,6 @@ namespace SpaceAdventure
             {
                 gl.Uniform4(colorLoc, DefaultColor);
             }
-            
-            int hasTexLoc = shader.GetUniformLocation("uHasTexture");
-            gl.Uniform1(hasTexLoc, 0);
 
             gl.BindVertexArray(vao);
             gl.DrawElements(PrimitiveType.Triangles, (uint)Indices.Count, DrawElementsType.UnsignedInt, (void*)0);

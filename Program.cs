@@ -20,12 +20,9 @@ namespace SpaceAdventure
         private static uint skyboxVao;
         private static uint skyboxVbo;
 
-        private static Vector3 cameraPosition = new Vector3(0.0f, 0.0f, 3.0f);
-        private static Vector3 cameraFront = new Vector3(0.0f, 0.0f, -1.0f);
+        private static Vector3 cameraPosition;
         private static Vector3 cameraUp = Vector3.UnitY;
 
-        private static float yaw = 90f;
-        private static float pitch = 0f;
         private static Vector2 lastMousePos;
         private static bool firstMove = true;
 
@@ -35,14 +32,10 @@ namespace SpaceAdventure
         private static Vector3 shipPosition = new Vector3(0, 0, 0);
         private static float cameraDistance = 2.0f;
 
-        // horizontal direction
-        private static float shipYaw = 0f;
-        // turning animation
-        private static float shipRoll = 0f;
-        // target angle
-        private static float targetRoll = 0f;
-        // vertical direction
-        private static float shipPitch = 0f;
+        // ship coord system
+        private static Quaternion shipOrientation = Quaternion.Identity;
+
+        private static float shipSpeed = 2.0f;
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -135,42 +128,22 @@ namespace SpaceAdventure
         {
             // input
             var keyboard = input!.Keyboards[0];
-            float turnSpeed = 1.5f * (float)deltaTime;
             float rollSpeed = 2.0f * (float)deltaTime;
-            float maxRoll = 0.5f;
-
-            bool turning = false;
 
             // horizontal
             if (keyboard.IsKeyPressed(Key.A))
             {
-                shipYaw += turnSpeed;
-                targetRoll = maxRoll;
-                turning = true;
+                shipOrientation *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rollSpeed);
             }
             if (keyboard.IsKeyPressed(Key.D))
             {
-                shipYaw -= turnSpeed;
-                targetRoll = -maxRoll;
-                turning = true;
+                shipOrientation *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -rollSpeed);
             }
+            shipOrientation = Quaternion.Normalize(shipOrientation);
 
-            // vertical
-            if (keyboard.IsKeyPressed(Key.W))
-            {
-                shipPitch += turnSpeed;
-            }
-            if (keyboard.IsKeyPressed(Key.S))
-            {
-                shipPitch -= turnSpeed;
-            }
+            Vector3 shipForward = Vector3.Transform(-Vector3.UnitZ, shipOrientation);
 
-            if (!turning)
-            {
-                targetRoll = 0f;
-            }
-
-            shipRoll += (targetRoll - shipRoll) * Math.Clamp(rollSpeed, 0, 1);
+            shipPosition += shipForward * shipSpeed * (float)deltaTime;
         }
 
         // draw
@@ -178,25 +151,26 @@ namespace SpaceAdventure
         {
             gl?.Clear((uint)ClearBufferMask.ColorBufferBit | (uint)ClearBufferMask.DepthBufferBit);
 
-            float yawRad = yaw * MathF.PI / 180f;
-            float pitchRad = pitch * MathF.PI / 180f;
+            Matrix4x4 shipRotation = Matrix4x4.CreateFromQuaternion(shipOrientation);
 
-            cameraPosition.X = shipPosition.X + cameraDistance * MathF.Cos(pitchRad) * MathF.Cos(yawRad);
-            cameraPosition.Y = shipPosition.Y + cameraDistance * MathF.Sin(pitchRad);
-            cameraPosition.Z = shipPosition.Z + cameraDistance * MathF.Cos(pitchRad) * MathF.Sin(yawRad);
+            // camera lock
+            Vector3 localCameraOffset = new Vector3(0.0f, 1.0f, cameraDistance);
+            
+            Vector3 worldCameraOffset = Vector3.Transform(localCameraOffset, shipRotation);
+            cameraPosition = shipPosition + worldCameraOffset;
+
+            Vector3 currentUp = Vector3.Transform(Vector3.UnitY, shipRotation);
 
             shader?.Use();
 
+            // light
             gl!.Uniform3(shader!.GetUniformLocation("lightPos"), 20.0f, 20.0f, 20.0f);
             gl!.Uniform3(shader.GetUniformLocation("lightColor"), 1.0f, 1.0f, 1.0f);
 
-            float lookAtOffset = 0.5f;
-            Vector3 targetPoint = shipPosition + new Vector3(0, lookAtOffset, 0);
 
-            // camera location (always on target)
-            var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, cameraUp);
-
-            var modelMatrix = Matrix4x4.CreateScale(0.5f) * Matrix4x4.CreateRotationZ(shipRoll) * Matrix4x4.CreateRotationX(shipPitch) * Matrix4x4.CreateRotationY(shipYaw) * Matrix4x4.CreateTranslation(shipPosition);
+            Vector3 targetPoint = shipPosition + Vector3.Transform(new Vector3(0, 0.5f, 0), shipRotation);
+            var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, currentUp);
+            var modelMatrix = Matrix4x4.CreateScale(0.5f) * shipRotation * Matrix4x4.CreateTranslation(shipPosition);
 
             gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&modelMatrix);
             gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
@@ -211,7 +185,10 @@ namespace SpaceAdventure
             gl!.DepthFunc(DepthFunction.Lequal);
             skyboxShader!.Use();
 
-            var skyboxView = Matrix4x4.CreateLookAt(Vector3.Zero, cameraFront, cameraUp); 
+            Matrix4x4 skyboxView = view;
+            skyboxView.M41 = 0;
+            skyboxView.M42 = 0;
+            skyboxView.M43 = 0;
 
             gl.UniformMatrix4(skyboxShader.GetUniformLocation("view"), 1, false, (float*)&skyboxView);
             fixed (Matrix4x4* p = &projection)
@@ -273,29 +250,16 @@ namespace SpaceAdventure
             float yOffset = position.Y - lastMousePos.Y;
             lastMousePos = position;
             
-            float sensitivity = 0.03f;
-            xOffset *= sensitivity;
-            yOffset *= sensitivity;
+            float sensitivity = 0.0001f;
 
-            yaw += xOffset;
-            pitch += yOffset;
+            float pitchDelta = -yOffset * sensitivity;
+            float yawDelta = -xOffset * sensitivity;
 
-            // limit
-            if (pitch > 30.0f)
-                pitch = 30.0f;
-            if (pitch < -10.0f)
-                pitch = -10.0f;
+            Quaternion pitchRot = Quaternion.CreateFromAxisAngle(Vector3.UnitX, pitchDelta);
+            Quaternion yawRot = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yawDelta);
 
-            // direction vector
-            float yawRad = yaw * MathF.PI / 180f;
-            float pitchRad = pitch * MathF.PI / 180f;
-
-            Vector3 front;
-            front.X = MathF.Cos(yawRad) * MathF.Cos(pitchRad);
-            front.Y = MathF.Sin(pitchRad);
-            front.Z = MathF.Sin(yawRad) * MathF.Cos(pitchRad);
-
-            cameraFront = Vector3.Normalize(front);
+            shipOrientation = shipOrientation * pitchRot * yawRot;
+            shipOrientation = Quaternion.Normalize(shipOrientation);
         }
     }
 }
