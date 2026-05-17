@@ -16,6 +16,7 @@ namespace SpaceAdventure
             public float RotationSpeed;
             public Vector3 RotationAxis;
             public int ModelIndex;
+            public int Health;
         }
 
         private List<AsteroidData> asteroids = new();
@@ -88,7 +89,8 @@ namespace SpaceAdventure
                             (float)rand.NextDouble(), 
                             (float)rand.NextDouble())),
 
-                        ModelIndex = rand.Next(0, models.Count)
+                        ModelIndex = rand.Next(0, models.Count),
+                        Health = 10
                     });
                 }
             }
@@ -126,7 +128,17 @@ namespace SpaceAdventure
 
                 if (distance < (asteroids[i].Scale * 0.8f) + bulletRadius)
                 {
-                    asteroids.RemoveAt(i);
+                    var a = asteroids[i];
+                    a.Health -= 1;
+
+                    if (a.Health <= 0)
+                    {
+                        asteroids.RemoveAt(i);
+                    }
+                    else
+                    {
+                        asteroids[i] = a;
+                    }
                     return true;
                 }
             }
