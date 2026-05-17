@@ -24,13 +24,16 @@ namespace SpaceAdventure
         private static Vector3 cameraFront = new Vector3(0.0f, 0.0f, -1.0f);
         private static Vector3 cameraUp = Vector3.UnitY;
 
-        private static float yaw = -90f;
+        private static float yaw = 90f;
         private static float pitch = 0f;
         private static Vector2 lastMousePos;
         private static bool firstMove = true;
 
         private static Matrix4x4 projection;
         private static Model? spaceship;
+
+        private static Vector3 shipPosition = new Vector3(0, 0, 0);
+        private static float cameraDistance = 2.0f;
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -143,15 +146,25 @@ namespace SpaceAdventure
         {
             gl?.Clear((uint)ClearBufferMask.ColorBufferBit | (uint)ClearBufferMask.DepthBufferBit);
 
+            float yawRad = yaw * MathF.PI / 180f;
+            float pitchRad = pitch * MathF.PI / 180f;
+
+            cameraPosition.X = shipPosition.X + cameraDistance * MathF.Cos(pitchRad) * MathF.Cos(yawRad);
+            cameraPosition.Y = shipPosition.Y + cameraDistance * MathF.Sin(pitchRad);
+            cameraPosition.Z = shipPosition.Z + cameraDistance * MathF.Cos(pitchRad) * MathF.Sin(yawRad);
+
             shader?.Use();
 
             gl!.Uniform3(shader!.GetUniformLocation("lightPos"), 20.0f, 20.0f, 20.0f);
             gl!.Uniform3(shader.GetUniformLocation("lightColor"), 1.0f, 1.0f, 1.0f);
 
-            // camera location (always on target)
-            var view = Matrix4x4.CreateLookAt(cameraPosition, cameraPosition + cameraFront, cameraUp);
+            float lookAtOffset = 0.5f;
+            Vector3 targetPoint = shipPosition + new Vector3(0, lookAtOffset, 0);
 
-            var modelMatrix = Matrix4x4.CreateScale(0.1f);
+            // camera location (always on target)
+            var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, cameraUp);
+
+            var modelMatrix = Matrix4x4.CreateTranslation(shipPosition) * Matrix4x4.CreateScale(0.5f);
 
             gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&modelMatrix);
             gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
@@ -225,7 +238,7 @@ namespace SpaceAdventure
             }
 
             float xOffset = position.X - lastMousePos.X;
-            float yOffset = lastMousePos.Y - position.Y;
+            float yOffset = position.Y - lastMousePos.Y;
             lastMousePos = position;
             
             float sensitivity = 0.03f;
