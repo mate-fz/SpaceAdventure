@@ -4,6 +4,7 @@ using Silk.NET.Maths;
 using System.Numerics;
 using Silk.NET.OpenGL;
 using Silk.NET.Input;
+using System.Xml;
 
 namespace SpaceAdventure
 {
@@ -22,6 +23,7 @@ namespace SpaceAdventure
 
         private static Vector3 cameraPosition;
         private static Vector3 cameraUp = Vector3.UnitY;
+        private static bool isCameraLocked = true;
 
         private static Vector2 lastMousePos;
         private static bool firstMove = true;
@@ -35,9 +37,13 @@ namespace SpaceAdventure
         // ship coord system
         private static Quaternion shipOrientation = Quaternion.Identity;
 
-        private static float shipSpeed = 10.0f;
+        private static float shipSpeed = 7.0f;
 
         private static AsteroidManager? asteroidManager;
+
+        private static ProjectileManager? projectileManager;
+
+        private static float shootCooldown = 0f;
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -128,7 +134,9 @@ namespace SpaceAdventure
                 "Assets/models/asteroid_grey.glb",
                 "Assets/models/asteroid_yellow.glb"
             };
-            asteroidManager = new AsteroidManager(gl, asteroidFiles, 100, 100);
+            asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 50);
+
+            projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
 
             OnFramebufferResize(window!.FramebufferSize);
         }
@@ -155,7 +163,21 @@ namespace SpaceAdventure
 
             shipPosition += shipForward * shipSpeed * (float)deltaTime;
 
-            asteroidManager?.Update(deltaTime);
+            var mouse = input!.Mice[0];
+
+            if (shootCooldown > 0)
+            {
+                shootCooldown -= (float)deltaTime;
+            }
+
+            if (mouse.IsButtonPressed(MouseButton.Left) && shootCooldown <= 0)
+            {
+                projectileManager?.Fire(shipPosition, shipOrientation);
+                shootCooldown = 0.2f;
+            }
+
+            projectileManager?.Update((float)deltaTime, asteroidManager!);
+            asteroidManager?.Update((float)deltaTime);
         }
 
         // draw
@@ -166,12 +188,17 @@ namespace SpaceAdventure
             Matrix4x4 shipRotation = Matrix4x4.CreateFromQuaternion(shipOrientation);
 
             // camera lock
-            Vector3 localCameraOffset = new Vector3(0.0f, 1.0f, cameraDistance);
-            
-            Vector3 worldCameraOffset = Vector3.Transform(localCameraOffset, shipRotation);
-            cameraPosition = shipPosition + worldCameraOffset;
-
-            Vector3 currentUp = Vector3.Transform(Vector3.UnitY, shipRotation);
+            if (isCameraLocked)
+            {
+                Vector3 localCameraOffset = new Vector3(0.0f, 1.0f, cameraDistance);
+                Vector3 worldCameraOffset = Vector3.Transform(localCameraOffset, shipRotation);
+                cameraPosition = shipPosition + worldCameraOffset;
+                cameraUp = Vector3.Transform(Vector3.UnitY, shipRotation);
+            }
+            else
+            {
+                cameraUp = Vector3.UnitY;
+            }
 
             shader?.Use();
 
@@ -181,7 +208,7 @@ namespace SpaceAdventure
 
 
             Vector3 targetPoint = shipPosition + Vector3.Transform(new Vector3(0, 0.5f, 0), shipRotation);
-            var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, currentUp);
+            var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, cameraUp);
             var modelMatrix = Matrix4x4.CreateScale(0.5f) * shipRotation * Matrix4x4.CreateTranslation(shipPosition);
 
             gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&modelMatrix);
@@ -194,6 +221,8 @@ namespace SpaceAdventure
             spaceship?.Draw(shader);
 
             asteroidManager?.Draw(shader);
+
+            projectileManager?.Draw(shader);
 
             // drawing skybox
             gl!.DepthFunc(DepthFunction.Lequal);
@@ -250,6 +279,11 @@ namespace SpaceAdventure
             if (key == Key.Escape)
             {
                 window!.Close();
+            }
+
+            if (key == Key.C)
+            {
+                isCameraLocked = !isCameraLocked;
             }
         }
 

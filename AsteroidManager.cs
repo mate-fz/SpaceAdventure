@@ -34,30 +34,63 @@ namespace SpaceAdventure
 
         private void Generate(int count, float range)
         {
+            float minDistance = 7.0f;
+            int maxAttempts = 10;
+
             Random rand = new Random();
             for (int i = 0; i < count; i++)
             {
-                asteroids.Add(new AsteroidData
+                Vector3 newPos = Vector3.Zero;
+                bool positionValid = false;
+                int attempts = 0;
+
+                while (!positionValid && attempts < maxAttempts)
                 {
-                    Position = new Vector3(
+                    newPos = new Vector3(
                         (float)rand.NextDouble() * range * 2 - range,
                         (float)rand.NextDouble() * range * 2 - range,
                         (float)rand.NextDouble() * range * 2 - range
-                    ),
-                    Rotation = Quaternion.CreateFromYawPitchRoll(
-                        (float)rand.NextDouble() * MathF.PI,
-                        (float)rand.NextDouble() * MathF.PI,
-                        (float)rand.NextDouble() * MathF.PI
-                    ),
-                    Scale = (float)rand.NextDouble() * 5.0f + 1.0f,
-                    RotationSpeed = (float)rand.NextDouble() * 0.5f,
-                    RotationAxis = Vector3.Normalize(new Vector3(
-                        (float)rand.NextDouble(), 
-                        (float)rand.NextDouble(), 
-                        (float)rand.NextDouble())),
+                    );
 
-                    ModelIndex = rand.Next(0, models.Count)
-                });
+                    positionValid = true;
+                    attempts++;
+
+                    foreach (var existing in asteroids)
+                    {
+                        if (Vector3.Distance(newPos, existing.Position) < minDistance)
+                        {
+                            positionValid = false;
+                            break;
+                        }
+                    }
+
+                    // dont spawn into an asteroid
+                    if (Vector3.Distance(newPos, Vector3.Zero) < 10.0f)
+                    {
+                        positionValid = false;
+                    }
+                }
+
+                if (positionValid)
+                {
+                    asteroids.Add(new AsteroidData
+                    {
+                        Position = newPos,
+                        Rotation = Quaternion.CreateFromYawPitchRoll(
+                            (float)rand.NextDouble() * MathF.PI,
+                            (float)rand.NextDouble() * MathF.PI,
+                            (float)rand.NextDouble() * MathF.PI
+                        ),
+                        Scale = (float)rand.NextDouble() * 5.0f + 1.0f,
+                        RotationSpeed = (float)rand.NextDouble() * 0.5f,
+                        RotationAxis = Vector3.Normalize(new Vector3(
+                            (float)rand.NextDouble(), 
+                            (float)rand.NextDouble(), 
+                            (float)rand.NextDouble())),
+
+                        ModelIndex = rand.Next(0, models.Count)
+                    });
+                }
             }
         }
 
@@ -83,6 +116,21 @@ namespace SpaceAdventure
                 
                 models[asteroid.ModelIndex].Draw(shader);
             }
+        }
+
+        public bool CheckCollision(Vector3 bulletPos, float bulletRadius)
+        {
+            for (int i = asteroids.Count - 1; i >= 0; i--)
+            {
+                float distance = Vector3.Distance(bulletPos, asteroids[i].Position);
+
+                if (distance < (asteroids[i].Scale * 0.8f) + bulletRadius)
+                {
+                    asteroids.RemoveAt(i);
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void Dispose()
