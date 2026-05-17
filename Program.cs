@@ -35,7 +35,9 @@ namespace SpaceAdventure
         // ship coord system
         private static Quaternion shipOrientation = Quaternion.Identity;
 
-        private static float shipSpeed = 2.0f;
+        private static float shipSpeed = 10.0f;
+
+        private static AsteroidManager? asteroidManager;
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -57,6 +59,8 @@ namespace SpaceAdventure
             var options = WindowOptions.Default;
             options.Size = new Vector2D<int>(1200, 720);
             options.Title = "Space Adventure";
+
+            options.WindowState = WindowState.Fullscreen;
 
             window = Window.Create(options);
 
@@ -120,6 +124,12 @@ namespace SpaceAdventure
 
             spaceship = new Model(gl, "Assets/models/spaceship.glb");
 
+            string[] asteroidFiles = {
+                "Assets/models/asteroid_grey.glb",
+                "Assets/models/asteroid_yellow.glb"
+            };
+            asteroidManager = new AsteroidManager(gl, asteroidFiles, 100, 100);
+
             OnFramebufferResize(window!.FramebufferSize);
         }
 
@@ -144,6 +154,8 @@ namespace SpaceAdventure
             Vector3 shipForward = Vector3.Transform(-Vector3.UnitZ, shipOrientation);
 
             shipPosition += shipForward * shipSpeed * (float)deltaTime;
+
+            asteroidManager?.Update(deltaTime);
         }
 
         // draw
@@ -180,6 +192,8 @@ namespace SpaceAdventure
             }
 
             spaceship?.Draw(shader);
+
+            asteroidManager?.Draw(shader);
 
             // drawing skybox
             gl!.DepthFunc(DepthFunction.Lequal);
@@ -226,6 +240,8 @@ namespace SpaceAdventure
 
             spaceship?.Dispose();
 
+            asteroidManager?.Dispose();
+
             gl?.Dispose();
         }
 
@@ -250,7 +266,7 @@ namespace SpaceAdventure
             float yOffset = position.Y - lastMousePos.Y;
             lastMousePos = position;
             
-            float sensitivity = 0.0001f;
+            float sensitivity = 0.0003f;
 
             float pitchDelta = -yOffset * sensitivity;
             float yawDelta = -xOffset * sensitivity;
