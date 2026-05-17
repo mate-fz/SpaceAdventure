@@ -35,6 +35,15 @@ namespace SpaceAdventure
         private static Vector3 shipPosition = new Vector3(0, 0, 0);
         private static float cameraDistance = 2.0f;
 
+        // horizontal direction
+        private static float shipYaw = 0f;
+        // turning animation
+        private static float shipRoll = 0f;
+        // target angle
+        private static float targetRoll = 0f;
+        // vertical direction
+        private static float shipPitch = 0f;
+
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
             1.0f, -1.0f, -1.0f,  1.0f,  1.0f, -1.0f, -1.0f,  1.0f, -1.0f,
@@ -126,19 +135,42 @@ namespace SpaceAdventure
         {
             // input
             var keyboard = input!.Keyboards[0];
-            float moveSpeed = 2.5f * (float)deltaTime;
+            float turnSpeed = 1.5f * (float)deltaTime;
+            float rollSpeed = 2.0f * (float)deltaTime;
+            float maxRoll = 0.5f;
 
-            // camera
-            if (keyboard.IsKeyPressed(Key.W))
-                cameraPosition += moveSpeed * cameraFront;                
-            if (keyboard.IsKeyPressed(Key.S))
-                cameraPosition -= moveSpeed * cameraFront;
+            bool turning = false;
 
-            var cameraRight = Vector3.Normalize(Vector3.Cross(cameraFront, cameraUp));
+            // horizontal
             if (keyboard.IsKeyPressed(Key.A))
-                cameraPosition -= cameraRight * moveSpeed;
+            {
+                shipYaw += turnSpeed;
+                targetRoll = maxRoll;
+                turning = true;
+            }
             if (keyboard.IsKeyPressed(Key.D))
-                cameraPosition += cameraRight * moveSpeed;
+            {
+                shipYaw -= turnSpeed;
+                targetRoll = -maxRoll;
+                turning = true;
+            }
+
+            // vertical
+            if (keyboard.IsKeyPressed(Key.W))
+            {
+                shipPitch += turnSpeed;
+            }
+            if (keyboard.IsKeyPressed(Key.S))
+            {
+                shipPitch -= turnSpeed;
+            }
+
+            if (!turning)
+            {
+                targetRoll = 0f;
+            }
+
+            shipRoll += (targetRoll - shipRoll) * Math.Clamp(rollSpeed, 0, 1);
         }
 
         // draw
@@ -164,7 +196,7 @@ namespace SpaceAdventure
             // camera location (always on target)
             var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, cameraUp);
 
-            var modelMatrix = Matrix4x4.CreateTranslation(shipPosition) * Matrix4x4.CreateScale(0.5f);
+            var modelMatrix = Matrix4x4.CreateScale(0.5f) * Matrix4x4.CreateRotationZ(shipRoll) * Matrix4x4.CreateRotationX(shipPitch) * Matrix4x4.CreateRotationY(shipYaw) * Matrix4x4.CreateTranslation(shipPosition);
 
             gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&modelMatrix);
             gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
@@ -249,10 +281,10 @@ namespace SpaceAdventure
             pitch += yOffset;
 
             // limit
-            if (pitch > 89.0f)
-                pitch = 89.0f;
-            if (pitch < -89.0f)
-                pitch = -89.0f;
+            if (pitch > 30.0f)
+                pitch = 30.0f;
+            if (pitch < -10.0f)
+                pitch = -10.0f;
 
             // direction vector
             float yawRad = yaw * MathF.PI / 180f;
