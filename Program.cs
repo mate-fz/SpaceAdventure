@@ -4,7 +4,6 @@ using Silk.NET.Maths;
 using System.Numerics;
 using Silk.NET.OpenGL;
 using Silk.NET.Input;
-using System.Xml;
 
 namespace SpaceAdventure
 {
@@ -28,10 +27,7 @@ namespace SpaceAdventure
         private static Vector2 lastMousePos;
         private static bool firstMove = true;
         private static Matrix4x4 projection;
-
-        private static Vector3 shipPosition = new Vector3(0, 0, 0);
         
-
         // models
         private static SpaceShip? spaceShip;
         private static AsteroidManager? asteroidManager;
@@ -223,6 +219,8 @@ namespace SpaceAdventure
             spaceShip?.Dispose();
 
             asteroidManager?.Dispose();
+
+            projectileManager?.Dispose();
 
             gl?.Dispose();
         }
