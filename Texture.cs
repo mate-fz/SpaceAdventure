@@ -43,7 +43,7 @@ namespace SpaceAdventure
             gl.BindTexture(TextureTarget.Texture2D, handle);
         }
 
-        public unsafe uint LoadCubemap(string[] faces)
+        public static unsafe uint LoadCubemap(GL gl, string[] faces)
         {
             uint textureID = gl.GenTexture();
             gl.BindTexture(TextureTarget.TextureCubeMap, textureID);

@@ -15,16 +15,12 @@ namespace SpaceAdventure
 
         private static IInputContext? input;
 
-        private static Texture? texture;
-
         private static uint skyboxTexture;
         private static Shader? skyboxShader;
-
         private static uint skyboxVao;
         private static uint skyboxVbo;
 
         private static Vector3 cameraPosition = new Vector3(0.0f, 0.0f, 3.0f);
-
         private static Vector3 cameraFront = new Vector3(0.0f, 0.0f, -1.0f);
         private static Vector3 cameraUp = Vector3.UnitY;
 
@@ -34,60 +30,7 @@ namespace SpaceAdventure
         private static bool firstMove = true;
 
         private static Matrix4x4 projection;
-
-        private static uint vao;
-        private static uint vbo;
-
-        private static readonly float[] vertices = {
-            
-            // HÁTSÓ OLDAL
-            -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
-            0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
-            0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-            0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-            -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
-            -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
-
-            // ELSŐ OLDAL
-            -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-            0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-            0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
-            0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
-            -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
-            -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-
-            // BAL OLDAL
-            -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-            -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-            -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-            -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-            -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-            -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-
-            // JOBB OLDAL
-            0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-            0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-            0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-            0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-            0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-            0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-
-            // ALSÓ OLDAL
-            -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-            0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
-            0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-            0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-            -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-            -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-
-            // FELSŐ OLDAL
-            -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
-            0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-            0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-            0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-            -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
-            -0.5f,  0.5f, -0.5f,  0.0f, 1.0f
-        };
+        private static Model? spaceship;
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -124,9 +67,9 @@ namespace SpaceAdventure
         // initialization
         private static unsafe void OnLoad()
         {
-           gl = GL.GetApi(window);
+            gl = GL.GetApi(window);
 
-           input = window!.CreateInput();
+            input = window!.CreateInput();
     
             // mouse
             var mouse = input.Mice[0];
@@ -138,28 +81,9 @@ namespace SpaceAdventure
                 keyboard.KeyDown += OnKeyDown;
             }
 
-           gl.Enable(EnableCap.DepthTest);
+            gl.Enable(EnableCap.DepthTest);
 
-           shader = new Shader(gl, "Shaders/shader.vert", "Shaders/shader.frag");
-
-            vao = gl.GenVertexArray();
-            gl.BindVertexArray(vao);
-
-            vbo = gl.GenBuffer();
-            gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
-
-            fixed (void* v = vertices)
-            {
-                gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(vertices.Length * sizeof(float)), v, BufferUsageARB.StaticDraw);
-            }
-
-            gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 5 * sizeof(float), (void*)0);
-            gl.EnableVertexAttribArray(0);
-
-            gl.VertexAttribPointer(1, 2, VertexAttribPointerType.Float, false, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-            gl.EnableVertexAttribArray(1);
-
-            texture = new Texture(gl, "Assets/cage.png");
+            shader = new Shader(gl, "Shaders/shader.vert", "Shaders/shader.frag");
 
             // skybox
             string[] faces = {
@@ -171,7 +95,7 @@ namespace SpaceAdventure
                 "Assets/skybox/back.png"
             };
 
-            skyboxTexture = texture.LoadCubemap(faces);
+            skyboxTexture = Texture.LoadCubemap(gl, faces);
 
             skyboxShader = new Shader(gl!, "Shaders/skybox.vert", "Shaders/skybox.frag");
 
@@ -188,6 +112,8 @@ namespace SpaceAdventure
 
             gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), (void*)0);
             gl.EnableVertexAttribArray(0);
+
+            spaceship = new Model(gl, "Assets/models/spaceship.glb");
 
             OnFramebufferResize(window!.FramebufferSize);
         }
@@ -216,24 +142,25 @@ namespace SpaceAdventure
         private static unsafe void OnRender(double deltaTime)
         {
             gl?.Clear((uint)ClearBufferMask.ColorBufferBit | (uint)ClearBufferMask.DepthBufferBit);
-            shader?.Use();
-            texture?.Bind();
-            gl?.Uniform1(shader!.GetUniformLocation("uTexture0"), 0);
-            gl?.BindVertexArray(vao);
 
-            var model = Matrix4x4.CreateRotationY((float)window!.Time) * Matrix4x4.CreateRotationX((float)window!.Time * 0.5f);
+            shader?.Use();
+
+            gl!.Uniform3(shader!.GetUniformLocation("lightPos"), 20.0f, 20.0f, 20.0f);
+            gl!.Uniform3(shader.GetUniformLocation("lightColor"), 1.0f, 1.0f, 1.0f);
 
             // camera location (always on target)
             var view = Matrix4x4.CreateLookAt(cameraPosition, cameraPosition + cameraFront, cameraUp);
 
-            gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&model);
+            var modelMatrix = Matrix4x4.CreateScale(0.1f);
+
+            gl?.UniformMatrix4(shader!.GetUniformLocation("model"), 1, false, (float*)&modelMatrix);
             gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
             fixed (Matrix4x4* p = &projection)
             {
                 gl?.UniformMatrix4(shader!.GetUniformLocation("projection"), 1, false, (float*)p);
             }
 
-            gl?.DrawArrays(PrimitiveType.Triangles, 0, 36);
+            spaceship?.Draw(shader);
 
             // drawing skybox
             gl!.DepthFunc(DepthFunction.Lequal);
@@ -268,15 +195,14 @@ namespace SpaceAdventure
         // clean
         private static void OnClose()
         {
-            gl?.DeleteBuffer(vbo);
-            gl?.DeleteVertexArray(vao);
             gl?.DeleteBuffer(skyboxVbo);
             gl?.DeleteVertexArray(skyboxVao);
             gl?.DeleteTexture(skyboxTexture);
 
             shader?.Dispose();
             skyboxShader?.Dispose();
-            texture?.Dispose();
+
+            spaceship?.Dispose();
 
             gl?.Dispose();
         }
@@ -286,11 +212,6 @@ namespace SpaceAdventure
             if (key == Key.Escape)
             {
                 window!.Close();
-            }
-
-            if (key == Key.Space)
-            {
-                Console.WriteLine("SHOOT");
             }
         }
 

@@ -1,10 +1,28 @@
 #version 330 core
-in vec2 frag_texCoords;
-out vec4 out_color;
+out vec4 FragColor;
 
-uniform sampler2D uTexture0;
+in vec2 TexCoords;
+in vec3 Normal;
+in vec3 FragPos;
+
+uniform sampler2D uColor;
+uniform vec4 materialColor;
+uniform bool uHasTexture;
+uniform vec3 lightPos;
+uniform vec3 lightColor;
 
 void main()
 {
-    out_color = texture(uTexture0, frag_texCoords);
+    float ambientStrength = 0.3;
+    vec3 ambient = ambientStrength * lightColor;
+
+    vec3 norm = normalize(Normal);
+    vec3 lightDir = normalize(lightPos - FragPos);
+    float diff = max(dot(norm, lightDir), 0.0);
+    vec3 diffuse = diff * lightColor;
+
+    vec3 baseColor = uHasTexture ? texture(uColor, TexCoords).rgb : materialColor.rgb;
+
+    vec3 result = (ambient + diffuse) * baseColor;
+    FragColor = vec4(result, 1.0);
 }
