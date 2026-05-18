@@ -48,13 +48,35 @@ namespace SpaceAdventure
             float maxWidth = 40f;
             float barHeight = 3f;
             float marginX = 30f;
-            float marginY = 30f;
+            float marginY = 70f;
 
             Vector4 barColor = isOverheated ? new Vector4(1f, 0f, 0f, 1) : new Vector4(1f, 1f - heat, 0f, 1f);
     
             float currentWidth = maxWidth * heat;
 
             DrawRect(new Vector2(marginX, marginY), new Vector2(currentWidth, barHeight), barColor);
+
+            gl.Enable(EnableCap.DepthTest);
+        }
+
+        public unsafe void DrawFuelBar(float fuelPercentage, int screenWidth, int screenHeight)
+        {
+            gl.Disable(EnableCap.DepthTest);
+            uiShader.Use();
+
+            Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0, screenWidth, 0, screenHeight, -1, 1);
+            gl.UniformMatrix4(uiShader.GetUniformLocation("projection"), 1, false, (float*)&projection);
+
+            float maxWidth = 40f;
+            float barHeight = 3f;
+            float marginX = 30f;
+            float marginY = 30f;
+
+            Vector4 fuelColor = new Vector4(1f, 0.2f, 0.2f, 1f);
+
+            float currentWidth = maxWidth * fuelPercentage;
+
+            DrawRect(new Vector2(marginX, marginY), new Vector2(currentWidth, barHeight), fuelColor);
 
             gl.Enable(EnableCap.DepthTest);
         }

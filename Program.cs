@@ -36,6 +36,10 @@ namespace SpaceAdventure
 
         private static HudManager? hudManager;
 
+        private static float currentFuel = 100f;
+        private static float maxFuel = 100f;
+        private static float fuelConsumptionRate = 4f;
+
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
             1.0f, -1.0f, -1.0f,  1.0f,  1.0f, -1.0f, -1.0f,  1.0f, -1.0f,
@@ -121,7 +125,7 @@ namespace SpaceAdventure
             };
             asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 75f);
             projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
-            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 30, 75);
+            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 50, 75f);
             hudManager = new HudManager(gl);
 
             OnFramebufferResize(window!.FramebufferSize);
@@ -140,12 +144,23 @@ namespace SpaceAdventure
 
             fuelManager?.Update((float)deltaTime);
 
-            // fuel logic
+            // fuel consumption
+            if (currentFuel > 0)
+            {
+                currentFuel -= fuelConsumptionRate * (float)deltaTime;
+            }
+            else
+            {
+                currentFuel = 0;
+                spaceShip?.Speed = 0;
+            }
+
+            // fuel pickup
             if (fuelManager != null && spaceShip != null)
             {
                 if (fuelManager.CheckPickup(spaceShip.Position, 1.5f))
                 {
-                    Console.WriteLine("FUEL");
+                    currentFuel = MathF.Min(maxFuel, currentFuel + 35f);
                 }
             }
         }
@@ -214,6 +229,7 @@ namespace SpaceAdventure
             gl.DepthFunc(DepthFunction.Less);
 
             hudManager?.DrawHeatBar(spaceShip!.WeaponHeat, spaceShip.IsOverheated, window!.FramebufferSize.X, window!.FramebufferSize.Y);
+            hudManager?.DrawFuelBar(currentFuel / maxFuel, window!.Size.X, window!.Size.Y);
         }
 
         // resize window

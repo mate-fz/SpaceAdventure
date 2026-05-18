@@ -83,7 +83,7 @@ namespace SpaceAdventure
                             (float)rand.NextDouble() * MathF.PI
                         ),
                         Scale = (float)rand.NextDouble() * 5.0f + 1.0f,
-                        RotationSpeed = (float)rand.NextDouble() * 0.5f,
+                        RotationSpeed = (float)rand.NextDouble() * 1.2f,
                         RotationAxis = Vector3.Normalize(new Vector3(
                             (float)rand.NextDouble() * 2.0f - 1.0f, 
                             (float)rand.NextDouble() * 2.0f - 1.0f, 

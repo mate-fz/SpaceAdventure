@@ -15,7 +15,7 @@ namespace SpaceAdventure
         public float WeaponHeat { get; private set; } = 0f;
         public bool IsOverheated { get; private set; } = false;
         private float shootCooldown = 0f;
-        private const float HeatPerShot = 0.15f;
+        private const float HeatPerShot = 0.13f;
         private const float CoolingRate = 0.35f;
         private const float ShootInterval = 0.2f;
 
