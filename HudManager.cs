@@ -128,12 +128,49 @@ namespace SpaceAdventure
 
         public unsafe void DrawGameOver(uint loseTextureId, int screenWidth, int screenHeight)
         {
-            DrawCenteredTexture(loseTextureId, 406f, 360f, screenWidth, screenHeight);
+            DrawCenteredTexture(loseTextureId, 1920f, 1080f, screenWidth, screenHeight);
         }
 
         public unsafe void DrawWin(uint winTextureId, int screenWidth, int screenHeight)
         {
-            DrawCenteredTexture(winTextureId, 406f, 360f, screenWidth, screenHeight);
+            DrawCenteredTexture(winTextureId, 1920f, 1080f, screenWidth, screenHeight);
+        }
+
+        public void DrawNumber(int value, float digitWidth, float digitHeight, float x, float y, uint[] textures, int screenWidth, int screenHeight)
+        {
+            string scoreStr = value.ToString();
+
+            float currentX = x;
+
+            foreach (char c in scoreStr)
+            {
+                int digit = c - '0';
+
+                DrawDigit(textures[digit], currentX, y, digitWidth, digitHeight, screenWidth, screenHeight);
+
+                currentX += digitWidth + 2f;
+            }
+        }
+
+        private unsafe void DrawDigit(uint texID, float x, float y, float w, float h, int screenWidth, int screenHeight)
+        {
+            gl.Disable(EnableCap.DepthTest);
+            gl.Enable(EnableCap.Blend);
+            gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+            
+            uiShader.Use();
+            Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0, screenWidth, 0, screenHeight, -1, 1);
+            gl.UniformMatrix4(uiShader.GetUniformLocation("projection"), 1, false, (float*)&projection);
+
+            Matrix4x4 model = Matrix4x4.CreateScale(w, h, 1f) * Matrix4x4.CreateTranslation(x, y, 0f);
+            gl.UniformMatrix4(uiShader.GetUniformLocation("model"), 1, false, (float*)&model);
+
+            gl.Uniform4(uiShader.GetUniformLocation("uColor"), new Vector4(1, 1, 1, 0));
+            gl.ActiveTexture(TextureUnit.Texture0);
+            gl.BindTexture(TextureTarget.Texture2D, texID);
+
+            gl.BindVertexArray(vao);
+            gl.DrawArrays(PrimitiveType.Triangles, 0, 6);
         }
 
         public void Dispose()

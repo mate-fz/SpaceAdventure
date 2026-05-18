@@ -31,8 +31,8 @@ namespace SpaceAdventure
         // models
         private static SpaceShip? spaceShip;
         private static AsteroidManager? asteroidManager;
-        private static int asteroidCount = 1;
-        private static int fuelCount = 50;
+        private static int asteroidCount = 50;
+        private static int fuelCount = 75;
         private static float range = 75f;
 
         private static FuelManager? fuelManager;
@@ -47,9 +47,14 @@ namespace SpaceAdventure
         private static bool isGameOver = false;
         private static bool isWin = false;
         private static uint winTexture;
-        private static uint loseTexture;
+        private static uint loseCrashTexture;
+        private static uint loseFuelTexture;
+        // 0 - no death, 1 - crash, 2 - fuel
+        private static int gameOverReason = 0;
 
         private static ExplosionManager? explosionManager;
+
+        private static uint[] digitTextures = new uint[10];
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -139,8 +144,13 @@ namespace SpaceAdventure
             fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", fuelCount, range);
             hudManager = new HudManager(gl);
             winTexture = Texture.Load(gl!, "Assets/textures/win.png");
-            loseTexture = Texture.Load(gl!, "Assets/textures/lose.png");
+            loseCrashTexture = Texture.Load(gl!, "Assets/textures/lose_crash.png");
+            loseFuelTexture = Texture.Load(gl!, "Assets/textures/lose_fuel.png");
             explosionManager = new ExplosionManager(gl!, "Assets/textures/explosion.png");
+            for (int i = 0; i < 10; i++)
+            {
+                digitTextures[i] = Texture.Load(gl!, $"Assets/textures/digits/{i}.png");
+            }
 
             OnFramebufferResize(window!.FramebufferSize);
         }
@@ -165,7 +175,7 @@ namespace SpaceAdventure
             {
                 if (asteroidManager.CheckCollisionWithShip(spaceShip.Position, 1.0f))
                 {
-                    TriggerGameOver(spaceShip.Position);
+                    TriggerGameOver(spaceShip.Position, 1);
                 }
             }
 
@@ -177,7 +187,7 @@ namespace SpaceAdventure
             else
             {
                 currentFuel = 0;
-                TriggerGameOver(spaceShip!.Position);
+                TriggerGameOver(spaceShip!.Position, 2);
             }
 
             // fuel pickup
@@ -264,13 +274,26 @@ namespace SpaceAdventure
 
             explosionManager?.Draw((float)deltaTime, view, projection);
 
+
+            // UI
+            int remaining = asteroidManager?.Count() ?? 0;
+
+            float dWidth = 20f;
+            float dHeight = 30f;
+            float posX = window!.FramebufferSize.X - 50f;
+            float posY = window!.FramebufferSize.Y - 50f;
+
+            hudManager?.DrawNumber(remaining, dWidth, dHeight, posX, posY, digitTextures, window!.FramebufferSize.X, window!.FramebufferSize.Y);
+
             if (isWin)
             {
                 hudManager?.DrawWin(winTexture, window!.FramebufferSize.X, window!.FramebufferSize.Y);
             }
             else if (isGameOver)
             {
-                hudManager?.DrawGameOver(loseTexture, window!.FramebufferSize.X, window!.FramebufferSize.Y);
+                uint textureToDraw = (gameOverReason == 1) ? loseCrashTexture : loseFuelTexture;
+    
+                hudManager?.DrawGameOver(textureToDraw, window!.FramebufferSize.X, window!.FramebufferSize.Y);
             }
             else
             {
@@ -348,11 +371,12 @@ namespace SpaceAdventure
             spaceShip?.ApplyMouseLook(xOffset, yOffset, 0.0003f);
         }
 
-        private static void TriggerGameOver(Vector3 pos)
+        private static void TriggerGameOver(Vector3 pos, int reason)
         {
             if (!isGameOver)
             {
                 isGameOver = true;
+                gameOverReason = reason;
                 spaceShip!.Speed = 0;
                 explosionManager?.Trigger(pos);
             }
