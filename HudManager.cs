@@ -14,10 +14,15 @@ namespace SpaceAdventure
             this.gl = gl;
             uiShader = new Shader(gl, "Shaders/ui.vert", "Shaders/ui.frag");
 
-            float[] vertices =
-            {
-                0f, 0f,     1f, 0f,     1f, 1f,
-                1f, 1f,     0f, 1f,     0f, 0f
+            float[] vertices = {
+                // X,   Y,    U, V
+                0.0f, 0.0f, 0f, 0f, // bottom left
+                1.0f, 0.0f, 1f, 0f, // bottom right
+                1.0f, 1.0f, 1f, 1f, // top right
+                
+                1.0f, 1.0f, 1f, 1f, // top right
+                0.0f, 1.0f, 0f, 1f, // top left
+                0.0f, 0.0f, 0f, 0f  // bottom left
             };
 
             vao = gl.GenVertexArray();
@@ -27,12 +32,43 @@ namespace SpaceAdventure
             unsafe {
                 fixed (float* v = vertices)
                     gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(vertices.Length * sizeof(float)), v, BufferUsageARB.StaticDraw);
-            }
-            gl.EnableVertexAttribArray(0);
-            unsafe {
-                gl.VertexAttribPointer(0, 2, VertexAttribPointerType.Float, false, 2 * sizeof(float), (void*)0);
+
+                gl.EnableVertexAttribArray(0);
+                gl.VertexAttribPointer(0, 2, VertexAttribPointerType.Float, false, 4 * sizeof(float), (void*)0);
+                
+                gl.EnableVertexAttribArray(1);
+                gl.VertexAttribPointer(1, 2, VertexAttribPointerType.Float, false, 4 * sizeof(float), (void*)(2 * sizeof(float)));
             }
         }
+
+        private unsafe void DrawCenteredTexture(uint textureId, float width, float height, int screenWidth, int screenHeight)
+        {
+            gl.Disable(EnableCap.DepthTest);
+            gl.Enable(EnableCap.Blend);
+            gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+
+            uiShader.Use();
+            Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0, screenWidth, 0, screenHeight, -1, 1);
+            gl.UniformMatrix4(uiShader.GetUniformLocation("projection"), 1, false, (float*)&projection);
+
+            // center of screen
+            float posX = (screenWidth - width) / 2f;
+            float posY = (screenHeight - height) / 2f;
+
+            Matrix4x4 model = Matrix4x4.CreateScale(width, height, 1f) * Matrix4x4.CreateTranslation(posX, posY, 0f);
+            gl.UniformMatrix4(uiShader.GetUniformLocation("model"), 1, false, (float*)&model);
+
+            gl.Uniform4(uiShader.GetUniformLocation("uColor"), new Vector4(1, 1, 1, 0));
+            gl.ActiveTexture(TextureUnit.Texture0);
+            gl.BindTexture(TextureTarget.Texture2D, textureId);
+
+            gl.BindVertexArray(vao);
+            gl.DrawArrays(PrimitiveType.Triangles, 0, 6);
+
+            gl.Disable(EnableCap.Blend);
+            gl.Enable(EnableCap.DepthTest);
+        }
+
 
         public unsafe void DrawHeatBar(float heat, bool isOverheated, int screenWidth, int screenHeight)
         {
@@ -44,8 +80,8 @@ namespace SpaceAdventure
             gl.UniformMatrix4(uiShader.GetUniformLocation("projection"), 1, false, (float*)&projection);
 
             // settings
-            float maxWidth = 40f;
-            float barHeight = 3f;
+            float maxWidth = 250f;
+            float barHeight = 30f;
             float marginX = 30f;
             float marginY = 70f;
 
@@ -66,8 +102,8 @@ namespace SpaceAdventure
             Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0, screenWidth, 0, screenHeight, -1, 1);
             gl.UniformMatrix4(uiShader.GetUniformLocation("projection"), 1, false, (float*)&projection);
 
-            float maxWidth = 40f;
-            float barHeight = 3f;
+            float maxWidth = 250f;
+            float barHeight = 30f;
             float marginX = 30f;
             float marginY = 30f;
 
@@ -90,14 +126,14 @@ namespace SpaceAdventure
             gl.DrawArrays(PrimitiveType.Triangles, 0, 6);
         }
 
-        public unsafe void DrawGameOver(int screenWidth, int screenHeight)
+        public unsafe void DrawGameOver(uint loseTextureId, int screenWidth, int screenHeight)
         {
-            
+            DrawCenteredTexture(loseTextureId, 406f, 360f, screenWidth, screenHeight);
         }
 
-        public unsafe void DrawWin(int screenWidth, int screenHeight)
+        public unsafe void DrawWin(uint winTextureId, int screenWidth, int screenHeight)
         {
-            
+            DrawCenteredTexture(winTextureId, 406f, 360f, screenWidth, screenHeight);
         }
 
         public void Dispose()

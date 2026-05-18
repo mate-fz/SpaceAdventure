@@ -46,6 +46,8 @@ namespace SpaceAdventure
 
         private static bool isGameOver = false;
         private static bool isWin = false;
+        private static uint winTexture;
+        private static uint loseTexture;
 
         private static ExplosionManager? explosionManager;
 
@@ -136,6 +138,8 @@ namespace SpaceAdventure
             projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
             fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", fuelCount, range);
             hudManager = new HudManager(gl);
+            winTexture = Texture.Load(gl!, "Assets/textures/win.png");
+            loseTexture = Texture.Load(gl!, "Assets/textures/lose.png");
             explosionManager = new ExplosionManager(gl!, "Assets/textures/explosion.png");
 
             OnFramebufferResize(window!.FramebufferSize);
@@ -262,11 +266,11 @@ namespace SpaceAdventure
 
             if (isWin)
             {
-                hudManager?.DrawWin(window!.FramebufferSize.X, window!.FramebufferSize.Y);
+                hudManager?.DrawWin(winTexture, window!.FramebufferSize.X, window!.FramebufferSize.Y);
             }
             else if (isGameOver)
             {
-                hudManager?.DrawGameOver(window!.FramebufferSize.X, window!.FramebufferSize.Y);
+                hudManager?.DrawGameOver(loseTexture, window!.FramebufferSize.X, window!.FramebufferSize.Y);
             }
             else
             {
@@ -327,7 +331,7 @@ namespace SpaceAdventure
 
         private static void OnMouseMove(IMouse mouse, Vector2 position)
         {
-            if (isGameOver)
+            if (isGameOver || isWin)
                 return;
 
             // initial position

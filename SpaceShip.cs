@@ -31,7 +31,7 @@ namespace SpaceAdventure
         public void Update(float dt, IMouse mouse, IKeyboard keyboard, ProjectileManager projectileManager, AsteroidManager asteroidManager)
         {
             // movement
-            float rollSpeed = 2.0f * dt;
+            float rollSpeed = 1.5f * dt;
             if (keyboard.IsKeyPressed(Key.A))
             {
                 Orientation *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rollSpeed);
