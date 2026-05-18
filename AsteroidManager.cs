@@ -119,7 +119,7 @@ namespace SpaceAdventure
             }
         }
 
-        public bool CheckCollision(Vector3 bulletPos, float bulletRadius)
+        public bool CheckCollisionWithBullet(Vector3 bulletPos, float bulletRadius)
         {
             for (int i = asteroids.Count - 1; i >= 0; i--)
             {
@@ -138,6 +138,20 @@ namespace SpaceAdventure
                     {
                         asteroids[i] = a;
                     }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool CheckCollisionWithShip(Vector3 shipPos, float shipRadius)
+        {
+            foreach (var asteroid in asteroids)
+            {
+                float collisionDistance = (asteroid.Scale * 0.8f) + shipRadius;
+
+                if (Vector3.Distance(shipPos, asteroid.Position) < collisionDistance)
+                {
                     return true;
                 }
             }

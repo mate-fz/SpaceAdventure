@@ -40,6 +40,8 @@ namespace SpaceAdventure
         private static float maxFuel = 100f;
         private static float fuelConsumptionRate = 4f;
 
+        private static bool isGameOver = false;
+
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
             1.0f, -1.0f, -1.0f,  1.0f,  1.0f, -1.0f, -1.0f,  1.0f, -1.0f,
@@ -144,6 +146,14 @@ namespace SpaceAdventure
 
             fuelManager?.Update((float)deltaTime);
 
+            if (asteroidManager != null && spaceShip != null)
+            {
+                if (asteroidManager.CheckCollisionWithShip(spaceShip.Position, 1.0f))
+                {
+                    TriggerGameOver();
+                }
+            }
+
             // fuel consumption
             if (currentFuel > 0)
             {
@@ -152,7 +162,7 @@ namespace SpaceAdventure
             else
             {
                 currentFuel = 0;
-                spaceShip?.Speed = 0;
+                TriggerGameOver();
             }
 
             // fuel pickup
@@ -291,6 +301,12 @@ namespace SpaceAdventure
             lastMousePos = position;
             
             spaceShip?.ApplyMouseLook(xOffset, yOffset, 0.0003f);
+        }
+
+        private static void TriggerGameOver()
+        {
+            isGameOver = true;
+            spaceShip!.Speed = 0;
         }
     }
 }

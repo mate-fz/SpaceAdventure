@@ -62,7 +62,7 @@ namespace SpaceAdventure
                 p.Position += p.Velocity * deltaTime;
                 p.LifeTime -= deltaTime;
 
-                if (asteroidManager.CheckCollision(p.Position, 0.5f))
+                if (asteroidManager.CheckCollisionWithBullet(p.Position, 0.5f))
                 {
                     projectiles.RemoveAt(i);
                     continue;
