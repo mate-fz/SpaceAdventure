@@ -3,10 +3,14 @@ out vec4 FragColor;
 
 in vec3 Normal;
 in vec3 FragPos;
+in vec2 TexCoords;
 
+uniform sampler2D uTexture0;
 uniform vec4 materialColor;
 uniform vec3 lightPos;
 uniform vec3 lightColor;
+
+uniform float uBrightnessBoost;
 
 void main()
 {
@@ -20,6 +24,5 @@ void main()
 
     vec3 baseColor = materialColor.rgb;
 
-    vec3 result = (ambient + diffuse) * baseColor;
-    FragColor = vec4(result, 1.0);
+    FragColor = vec4(baseColor * (ambient + diffuse + uBrightnessBoost), materialColor.a);
 }

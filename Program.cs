@@ -31,7 +31,10 @@ namespace SpaceAdventure
         // models
         private static SpaceShip? spaceShip;
         private static AsteroidManager? asteroidManager;
+        private static FuelManager? fuelManager;
         private static ProjectileManager? projectileManager;
+
+        private static HudManager? hudManager;
 
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
@@ -116,8 +119,10 @@ namespace SpaceAdventure
                 "Assets/models/asteroid_grey.glb",
                 "Assets/models/asteroid_yellow.glb"
             };
-            asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 50);
+            asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 50f);
             projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
+            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 100, 50f);
+            hudManager = new HudManager(gl);
 
             OnFramebufferResize(window!.FramebufferSize);
         }
@@ -132,6 +137,17 @@ namespace SpaceAdventure
             projectileManager?.Update((float)deltaTime, asteroidManager!);
 
             asteroidManager?.Update((float)deltaTime);
+
+            fuelManager?.Update((float)deltaTime);
+
+            // fuel logic
+            if (fuelManager != null && spaceShip != null)
+            {
+                if (fuelManager.CheckPickup(spaceShip.Position, 1.5f))
+                {
+                    Console.WriteLine("FUEL");
+                }
+            }
         }
 
         // draw
@@ -175,6 +191,7 @@ namespace SpaceAdventure
 
             spaceShip?.Draw(shader);
             asteroidManager?.Draw(shader);
+            fuelManager?.Draw(shader);
             projectileManager?.Draw(shader);
 
             // drawing skybox
@@ -195,6 +212,8 @@ namespace SpaceAdventure
             gl.Uniform1(skyboxShader.GetUniformLocation("skybox"), 0);
             gl.DrawArrays(PrimitiveType.Triangles, 0, 36);
             gl.DepthFunc(DepthFunction.Less);
+
+            hudManager?.DrawHeatBar(spaceShip!.WeaponHeat, spaceShip.IsOverheated, window!.FramebufferSize.X, window!.FramebufferSize.Y);
         }
 
         // resize window
@@ -220,7 +239,11 @@ namespace SpaceAdventure
 
             asteroidManager?.Dispose();
 
+            fuelManager?.Dispose();
+
             projectileManager?.Dispose();
+
+            hudManager?.Dispose();
 
             gl?.Dispose();
         }
