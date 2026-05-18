@@ -161,6 +161,11 @@ namespace SpaceAdventure
             return false;
         }
 
+        public int Count()
+        {
+            return asteroids.Count;
+        }
+
         public void Dispose()
         {
             foreach (var model in models)

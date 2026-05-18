@@ -24,8 +24,7 @@ namespace SpaceAdventure
             vbo = gl.GenBuffer();
             gl.BindVertexArray(vao);
             gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
-            unsafe
-            {
+            unsafe {
                 fixed (float* v = vertices)
                     gl.BufferData(BufferTargetARB.ArrayBuffer, (nuint)(vertices.Length * sizeof(float)), v, BufferUsageARB.StaticDraw);
             }
@@ -89,6 +88,16 @@ namespace SpaceAdventure
             
             gl.BindVertexArray(vao);
             gl.DrawArrays(PrimitiveType.Triangles, 0, 6);
+        }
+
+        public unsafe void DrawGameOver(int screenWidth, int screenHeight)
+        {
+            
+        }
+
+        public unsafe void DrawWin(int screenWidth, int screenHeight)
+        {
+            
         }
 
         public void Dispose()

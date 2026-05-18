@@ -31,6 +31,10 @@ namespace SpaceAdventure
         // models
         private static SpaceShip? spaceShip;
         private static AsteroidManager? asteroidManager;
+        private static int asteroidCount = 1;
+        private static int fuelCount = 50;
+        private static float range = 75f;
+
         private static FuelManager? fuelManager;
         private static ProjectileManager? projectileManager;
 
@@ -41,6 +45,7 @@ namespace SpaceAdventure
         private static float fuelConsumptionRate = 4f;
 
         private static bool isGameOver = false;
+        private static bool isWin = false;
 
         private static ExplosionManager? explosionManager;
 
@@ -127,9 +132,9 @@ namespace SpaceAdventure
                 "Assets/models/asteroid_grey.glb",
                 "Assets/models/asteroid_yellow.glb"
             };
-            asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 75f);
+            asteroidManager = new AsteroidManager(gl, asteroidFiles, asteroidCount, range);
             projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
-            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 50, 75f);
+            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", fuelCount, range);
             hudManager = new HudManager(gl);
             explosionManager = new ExplosionManager(gl!, "Assets/textures/explosion.png");
 
@@ -139,7 +144,7 @@ namespace SpaceAdventure
         // logic
         private static void OnUpdate(double deltaTime)
         {
-            if (isGameOver)
+            if (isGameOver || isWin)
                 return;
 
             float dt = (float)deltaTime;
@@ -178,6 +183,12 @@ namespace SpaceAdventure
                 {
                     currentFuel = MathF.Min(maxFuel, currentFuel + 35f);
                 }
+            }
+
+            if (asteroidManager != null && asteroidManager.Count() == 0)
+            {
+                isWin = true;
+                spaceShip!.Speed = 0;
             }
         }
 
@@ -249,8 +260,19 @@ namespace SpaceAdventure
 
             explosionManager?.Draw((float)deltaTime, view, projection);
 
-            hudManager?.DrawHeatBar(spaceShip!.WeaponHeat, spaceShip.IsOverheated, window!.FramebufferSize.X, window!.FramebufferSize.Y);
-            hudManager?.DrawFuelBar(currentFuel / maxFuel, window!.Size.X, window!.Size.Y);
+            if (isWin)
+            {
+                hudManager?.DrawWin(window!.FramebufferSize.X, window!.FramebufferSize.Y);
+            }
+            else if (isGameOver)
+            {
+                hudManager?.DrawGameOver(window!.FramebufferSize.X, window!.FramebufferSize.Y);
+            }
+            else
+            {
+                hudManager?.DrawHeatBar(spaceShip!.WeaponHeat, spaceShip.IsOverheated, window!.FramebufferSize.X, window!.FramebufferSize.Y);
+                hudManager?.DrawFuelBar(currentFuel / maxFuel, window!.FramebufferSize.X, window!.FramebufferSize.Y);
+            }
         }
 
         // resize window
@@ -297,7 +319,7 @@ namespace SpaceAdventure
                 isCameraLocked = !isCameraLocked;
             }
 
-            if (key == Key.R && isGameOver)
+            if (key == Key.R && (isGameOver || isWin))
             {
                 ResetGame();
             }
@@ -335,13 +357,14 @@ namespace SpaceAdventure
         private static void ResetGame()
         {
             isGameOver = false;
+            isWin = false;
             currentFuel = 100f;
                 
             spaceShip?.Reset();
 
             string[] asteroidFiles = { "Assets/models/asteroid_grey.glb", "Assets/models/asteroid_yellow.glb" };
-            asteroidManager = new AsteroidManager(gl!, asteroidFiles, 50, 75f);
-            fuelManager = new FuelManager(gl!, "Assets/models/fuel.glb", 50, 75f);
+            asteroidManager = new AsteroidManager(gl!, asteroidFiles, asteroidCount, range);
+            fuelManager = new FuelManager(gl!, "Assets/models/fuel.glb", fuelCount, range);
         }
     }
 }
