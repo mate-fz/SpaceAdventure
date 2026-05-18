@@ -42,6 +42,8 @@ namespace SpaceAdventure
 
         private static bool isGameOver = false;
 
+        private static ExplosionManager? explosionManager;
+
         private static readonly float[] skyboxVertices = {
             -1.0f,  1.0f, -1.0f, -1.0f, -1.0f, -1.0f,  1.0f, -1.0f, -1.0f,
             1.0f, -1.0f, -1.0f,  1.0f,  1.0f, -1.0f, -1.0f,  1.0f, -1.0f,
@@ -129,6 +131,7 @@ namespace SpaceAdventure
             projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
             fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 50, 75f);
             hudManager = new HudManager(gl);
+            explosionManager = new ExplosionManager(gl!, "Assets/textures/explosion.png");
 
             OnFramebufferResize(window!.FramebufferSize);
         }
@@ -150,7 +153,7 @@ namespace SpaceAdventure
             {
                 if (asteroidManager.CheckCollisionWithShip(spaceShip.Position, 1.0f))
                 {
-                    TriggerGameOver();
+                    TriggerGameOver(spaceShip.Position);
                 }
             }
 
@@ -162,7 +165,7 @@ namespace SpaceAdventure
             else
             {
                 currentFuel = 0;
-                TriggerGameOver();
+                TriggerGameOver(spaceShip!.Position);
             }
 
             // fuel pickup
@@ -214,7 +217,10 @@ namespace SpaceAdventure
                 gl?.UniformMatrix4(shader!.GetUniformLocation("projection"), 1, false, (float*)p);
             }
 
-            spaceShip?.Draw(shader);
+            if (!isGameOver)
+            {
+                spaceShip?.Draw(shader);
+            }
             asteroidManager?.Draw(shader);
             fuelManager?.Draw(shader);
             projectileManager?.Draw(shader);
@@ -237,6 +243,8 @@ namespace SpaceAdventure
             gl.Uniform1(skyboxShader.GetUniformLocation("skybox"), 0);
             gl.DrawArrays(PrimitiveType.Triangles, 0, 36);
             gl.DepthFunc(DepthFunction.Less);
+
+            explosionManager?.Draw((float)deltaTime, view, projection);
 
             hudManager?.DrawHeatBar(spaceShip!.WeaponHeat, spaceShip.IsOverheated, window!.FramebufferSize.X, window!.FramebufferSize.Y);
             hudManager?.DrawFuelBar(currentFuel / maxFuel, window!.Size.X, window!.Size.Y);
@@ -303,10 +311,14 @@ namespace SpaceAdventure
             spaceShip?.ApplyMouseLook(xOffset, yOffset, 0.0003f);
         }
 
-        private static void TriggerGameOver()
+        private static void TriggerGameOver(Vector3 pos)
         {
-            isGameOver = true;
-            spaceShip!.Speed = 0;
+            if (!isGameOver)
+            {
+                isGameOver = true;
+                spaceShip!.Speed = 0;
+                explosionManager?.Trigger(pos);
+            }
         }
     }
 }
