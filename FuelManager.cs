@@ -12,6 +12,7 @@ namespace SpaceAdventure
             public Vector3 Position;
             public Quaternion Rotation;
             public float RotationSpeed;
+            public Vector3 RotationAxis;
         }
 
         private List<FuelData> fuels = new();
@@ -38,7 +39,11 @@ namespace SpaceAdventure
                         (float)rand.NextDouble() * range * 2 - range
                     ),
                     Rotation = Quaternion.Identity,
-                    RotationSpeed = 1.5f
+                    RotationAxis = Vector3.Normalize(new Vector3(
+                        (float)rand.NextDouble() * 2.0f - 1.0f, 
+                        (float)rand.NextDouble() * 2.0f - 1.0f, 
+                        (float)rand.NextDouble() * 2.0f - 1.0f)),
+                    RotationSpeed = (float)rand.NextDouble() * 1.5f,
                 });
             }   
         }
@@ -48,7 +53,7 @@ namespace SpaceAdventure
             for (int i = 0; i < fuels.Count; i++)
             {
                 var f = fuels[i];
-                f.Rotation *= Quaternion.CreateFromAxisAngle(Vector3.UnitY, f.RotationSpeed * (float)deltaTime);
+                f.Rotation *= Quaternion.CreateFromAxisAngle(f.RotationAxis, f.RotationSpeed * (float)deltaTime);
                 fuels[i] = f;
             }
         }
@@ -76,7 +81,7 @@ namespace SpaceAdventure
             
             foreach (var fuel in fuels)
             {
-                Matrix4x4 modelMatrix = Matrix4x4.CreateScale(35.0f) * Matrix4x4.CreateFromQuaternion(fuel.Rotation) * Matrix4x4.CreateTranslation(fuel.Position);
+                Matrix4x4 modelMatrix = Matrix4x4.CreateScale(40.0f) * Matrix4x4.CreateFromQuaternion(fuel.Rotation) * Matrix4x4.CreateTranslation(fuel.Position);
 
                 gl.UniformMatrix4(modelLoc, 1, false, (float*)&modelMatrix);
                 fuelModel.Draw(shader);

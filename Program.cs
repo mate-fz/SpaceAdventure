@@ -119,9 +119,9 @@ namespace SpaceAdventure
                 "Assets/models/asteroid_grey.glb",
                 "Assets/models/asteroid_yellow.glb"
             };
-            asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 50f);
+            asteroidManager = new AsteroidManager(gl, asteroidFiles, 50, 75f);
             projectileManager = new ProjectileManager(gl, "Assets/models/bullet.glb");
-            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 100, 50f);
+            fuelManager = new FuelManager(gl, "Assets/models/fuel.glb", 30, 75);
             hudManager = new HudManager(gl);
 
             OnFramebufferResize(window!.FramebufferSize);

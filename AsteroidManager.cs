@@ -85,10 +85,9 @@ namespace SpaceAdventure
                         Scale = (float)rand.NextDouble() * 5.0f + 1.0f,
                         RotationSpeed = (float)rand.NextDouble() * 0.5f,
                         RotationAxis = Vector3.Normalize(new Vector3(
-                            (float)rand.NextDouble(), 
-                            (float)rand.NextDouble(), 
-                            (float)rand.NextDouble())),
-
+                            (float)rand.NextDouble() * 2.0f - 1.0f, 
+                            (float)rand.NextDouble() * 2.0f - 1.0f, 
+                            (float)rand.NextDouble() * 2.0f - 1.0f)),
                         ModelIndex = rand.Next(0, models.Count),
                         Health = 10
                     });
