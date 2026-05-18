@@ -54,7 +54,7 @@ namespace SpaceAdventure
             });
         }
 
-        public void Update(float deltaTime, AsteroidManager asteroidManager)
+        public void Update(float deltaTime, AsteroidManager asteroidManager, ExplosionManager explosionManager)
         {
             for (int i = projectiles.Count - 1; i >= 0; i--)
             {
@@ -62,8 +62,13 @@ namespace SpaceAdventure
                 p.Position += p.Velocity * deltaTime;
                 p.LifeTime -= deltaTime;
 
-                if (asteroidManager.CheckCollisionWithBullet(p.Position, 0.5f))
+                if (asteroidManager.CheckCollisionWithBullet(p.Position, 0.5f, out bool destroyed))
                 {
+                    if (destroyed)
+                    {
+                        explosionManager.Trigger(p.Position);
+                    }
+                    
                     projectiles.RemoveAt(i);
                     continue;
                 }

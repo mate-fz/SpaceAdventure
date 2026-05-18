@@ -119,13 +119,14 @@ namespace SpaceAdventure
             }
         }
 
-        public bool CheckCollisionWithBullet(Vector3 bulletPos, float bulletRadius)
+        public bool CheckCollisionWithBullet(Vector3 bulletPos, float radius, out bool wasDestroyed)
         {
+            wasDestroyed = false;
             for (int i = asteroids.Count - 1; i >= 0; i--)
             {
-                float distance = Vector3.Distance(bulletPos, asteroids[i].Position);
+                float collisionDistance = (asteroids[i].Scale * 0.8f) + radius;
 
-                if (distance < (asteroids[i].Scale * 0.8f) + bulletRadius)
+                if (Vector3.Distance(bulletPos, asteroids[i].Position) < collisionDistance)
                 {
                     var a = asteroids[i];
                     a.Health -= 1;
@@ -133,11 +134,13 @@ namespace SpaceAdventure
                     if (a.Health <= 0)
                     {
                         asteroids.RemoveAt(i);
+                        wasDestroyed = true;
                     }
                     else
                     {
                         asteroids[i] = a;
                     }
+                    
                     return true;
                 }
             }

@@ -146,7 +146,7 @@ namespace SpaceAdventure
 
             spaceShip?.Update(dt, input!.Mice[0], input!.Keyboards[0], projectileManager!, asteroidManager!);
 
-            projectileManager?.Update((float)deltaTime, asteroidManager!);
+            projectileManager?.Update((float)deltaTime, asteroidManager!, explosionManager!);
 
             asteroidManager?.Update((float)deltaTime);
 
