@@ -139,6 +139,9 @@ namespace SpaceAdventure
         // logic
         private static void OnUpdate(double deltaTime)
         {
+            if (isGameOver)
+                return;
+
             float dt = (float)deltaTime;
 
             spaceShip?.Update(dt, input!.Mice[0], input!.Keyboards[0], projectileManager!, asteroidManager!);
@@ -293,10 +296,18 @@ namespace SpaceAdventure
             {
                 isCameraLocked = !isCameraLocked;
             }
+
+            if (key == Key.R && isGameOver)
+            {
+                ResetGame();
+            }
         }
 
         private static void OnMouseMove(IMouse mouse, Vector2 position)
         {
+            if (isGameOver)
+                return;
+
             // initial position
             if (firstMove)
             {
@@ -319,6 +330,18 @@ namespace SpaceAdventure
                 spaceShip!.Speed = 0;
                 explosionManager?.Trigger(pos);
             }
+        }
+
+        private static void ResetGame()
+        {
+            isGameOver = false;
+            currentFuel = 100f;
+                
+            spaceShip?.Reset();
+
+            string[] asteroidFiles = { "Assets/models/asteroid_grey.glb", "Assets/models/asteroid_yellow.glb" };
+            asteroidManager = new AsteroidManager(gl!, asteroidFiles, 50, 75f);
+            fuelManager = new FuelManager(gl!, "Assets/models/fuel.glb", 50, 75f);
         }
     }
 }

@@ -92,6 +92,15 @@ namespace SpaceAdventure
             model.Draw(shader);
         }
 
+        public void Reset()
+        {
+            Position = Vector3.Zero;
+            Orientation = Quaternion.Identity;
+            Speed = 10.0f;
+            WeaponHeat = 0f;
+            IsOverheated = false;
+        }
+
         public void Dispose()
         {
             model?.Dispose();
