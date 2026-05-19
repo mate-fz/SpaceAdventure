@@ -9,6 +9,13 @@ namespace SpaceAdventure
 {
     class Program
     {
+        private enum CameraMode
+        {
+            Free,
+            ThirdPerson,
+            FirstPerson
+        }
+
         private static IWindow? window;
         private static GL? gl;
         private static Shader? shader;
@@ -21,7 +28,7 @@ namespace SpaceAdventure
 
         private static Vector3 cameraPosition;
         private static Vector3 cameraUp = Vector3.UnitY;
-        private static bool isCameraLocked = true;
+        private static CameraMode currentCameraMode = CameraMode.ThirdPerson;
         private static float cameraDistance = 2.0f;
 
         private static Vector2 lastMousePos;
@@ -31,7 +38,7 @@ namespace SpaceAdventure
         // models
         private static SpaceShip? spaceShip;
         private static AsteroidManager? asteroidManager;
-        private static int asteroidCount = 50;
+        private static int asteroidCount = 100;
         private static int fuelCount = 75;
         private static float range = 75f;
 
@@ -216,17 +223,29 @@ namespace SpaceAdventure
                 return;
             }
 
+            Vector3 targetPoint = Vector3.Zero;
+
             // camera lock
-            if (isCameraLocked)
+            switch (currentCameraMode)
             {
-                Vector3 localCameraOffset = new Vector3(0.0f, 1.0f, cameraDistance);
-                Vector3 worldCameraOffset = Vector3.Transform(localCameraOffset, spaceShip.Orientation);
-                cameraPosition = spaceShip.Position + worldCameraOffset;
-                cameraUp = Vector3.Transform(Vector3.UnitY, spaceShip.Orientation);
-            }
-            else
-            {
-                cameraUp = Vector3.UnitY;
+                case CameraMode.ThirdPerson:
+                    Vector3 tpOffset = new Vector3(0.0f, 1.0f, cameraDistance);
+                    cameraPosition = spaceShip.Position + Vector3.Transform(tpOffset, spaceShip.Orientation);
+                    cameraUp = Vector3.Transform(Vector3.UnitY, spaceShip.Orientation);
+                    targetPoint = spaceShip.Position + Vector3.Transform(new Vector3(0, 0.5f, 0), spaceShip.Orientation);
+                    break;
+
+                case CameraMode.FirstPerson:
+                    Vector3 fpOffset = new Vector3(0f, 0.2f, -0.32f); 
+                    cameraPosition = spaceShip.Position + Vector3.Transform(fpOffset, spaceShip.Orientation);
+                    cameraUp = Vector3.Transform(Vector3.UnitY, spaceShip.Orientation);
+                    targetPoint = cameraPosition + Vector3.Transform(-Vector3.UnitZ, spaceShip.Orientation);
+                    break;
+
+                case CameraMode.Free:
+                    cameraUp = Vector3.UnitY;
+                    targetPoint = spaceShip.Position; 
+                    break;
             }
 
             shader?.Use();
@@ -235,8 +254,6 @@ namespace SpaceAdventure
             gl!.Uniform3(shader!.GetUniformLocation("lightPos"), 20.0f, 20.0f, 20.0f);
             gl!.Uniform3(shader.GetUniformLocation("lightColor"), 1.0f, 1.0f, 1.0f);
 
-
-            Vector3 targetPoint = spaceShip.Position + Vector3.Transform(new Vector3(0, 0.5f, 0), spaceShip.Orientation);
             var view = Matrix4x4.CreateLookAt(cameraPosition, targetPoint, cameraUp);
 
             gl?.UniformMatrix4(shader!.GetUniformLocation("view"), 1, false, (float*)&view);
@@ -343,7 +360,23 @@ namespace SpaceAdventure
 
             if (key == Key.C)
             {
-                isCameraLocked = !isCameraLocked;
+                currentCameraMode = currentCameraMode == CameraMode.Free ? CameraMode.ThirdPerson : CameraMode.Free;
+            }
+
+            if (key == Key.V)
+            {
+                if (currentCameraMode == CameraMode.ThirdPerson)
+                {
+                    currentCameraMode = CameraMode.FirstPerson;
+                }
+                else if (currentCameraMode == CameraMode.FirstPerson)
+                {
+                    currentCameraMode = CameraMode.Free;
+                }
+                else
+                {
+                    currentCameraMode = CameraMode.ThirdPerson;
+                }
             }
 
             if (key == Key.R && (isGameOver || isWin))
@@ -387,6 +420,7 @@ namespace SpaceAdventure
             isGameOver = false;
             isWin = false;
             currentFuel = 100f;
+            currentCameraMode = CameraMode.ThirdPerson;
                 
             spaceShip?.Reset();
 
